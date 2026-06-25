@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Explorer</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- Header -->
+    <header class="app-header">
+      <h1><span>Offline</span> Explorer</h1>
+      <div class="header-actions">
+        <button class="btn-icon" id="settings-btn" title="Settings">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Stats bar -->
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat-item">
+        <span class="stat-value" id="stat-archives">0</span>
+        <span class="stat-label">archives</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value" id="stat-pages">0</span>
+        <span class="stat-label">pages</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value" id="stat-size">0 B</span>
+        <span class="stat-label">total</span>
+      </div>
+    </div>
+
+    <!-- New Archive card -->
+    <div class="card">
+      <div class="card-header">
+        <h2>New Archive</h2>
+      </div>
+      <div class="card-body">
+        <form id="archive-form" class="url-form">
+          <div class="input-wrap">
+            <input
+              id="url-input"
+              type="url"
+              name="url"
+              placeholder="https://example.com"
+              required
+              autocomplete="off"
+            >
+          </div>
+          <button type="submit" class="btn btn-primary" id="submit-btn">Archive</button>
+        </form>
+
+        <details class="advanced-toggle">
+          <summary>Advanced options</summary>
+          <div class="advanced-grid">
+            <div class="advanced-field">
+              <label>Max Depth</label>
+              <input type="number" id="depth-input" value="2" min="0" max="50">
+            </div>
+            <div class="advanced-field">
+              <label>Max Pages</label>
+              <input type="number" id="pages-input" value="50" min="0">
+              <label class="check-row">
+                <input type="checkbox" id="unlimited-pages">
+                Whole website
+              </label>
+            </div>
+            <div class="advanced-field">
+              <label>Max Assets</label>
+              <input type="number" id="assets-input" value="200" min="0">
+              <label class="check-row">
+                <input type="checkbox" id="unlimited-assets">
+                Unlimited assets
+              </label>
+            </div>
+            <div class="advanced-field">
+              <label>File Types</label>
+              <select id="file-types-input">
+                <option value="all">All files</option>
+                <option value="html_css_images">HTML + CSS + Images</option>
+                <option value="html_only">HTML only</option>
+              </select>
+            </div>
+            <div class="advanced-field" style="grid-column: 1 / -1;">
+              <label>Exclude URL patterns (comma separated)</label>
+              <input type="text" id="exclude-input" placeholder="/logout, /cart, ?print=">
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <!-- Active job -->
+    <div id="active-job" class="card active-job hidden">
+      <div class="card-body">
+        <div class="active-job-header">
+          <span class="active-job-title" id="job-title">Archiving…</span>
+          <span class="active-job-url" id="job-url"></span>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <span class="progress-label">Pages</span>
+            <div class="progress-track">
+              <div class="progress-fill pages" id="pages-fill" style="width:0%"></div>
+            </div>
+            <span class="progress-count" id="pages-count">0 / 0</span>
+          </div>
+          <div class="progress-row">
+            <span class="progress-label">Assets</span>
+            <div class="progress-track">
+              <div class="progress-fill assets" id="assets-fill" style="width:0%"></div>
+            </div>
+            <span class="progress-count" id="assets-count">0 / 0</span>
+          </div>
+        </div>
+        <div class="active-job-meta" id="job-meta">
+          <span id="job-speed">⚡ — pg/min</span>
+          <span id="job-eta">⏱ —</span>
+          <span id="job-depth">📏 Depth: —</span>
+          <span id="job-errors">⚠️ Errors: 0</span>
+        </div>
+        <div class="mt-1" style="display: flex; gap: 0.5rem; align-items: center;">
+          <span class="status-badge status-running" id="job-status-badge">Running</span>
+          <button class="btn btn-danger" id="stop-btn" style="margin-left: auto;">Stop</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Archives -->
+    <div class="card">
+      <div class="card-header">
+        <h2>Archives</h2>
+      </div>
+      <div class="card-body">
+        <div id="archives-container">
+          <div class="empty-state" id="empty-state">
+            <div class="empty-state-icon">📦</div>
+            <p>No archives yet. Paste a URL above to get started.</p>
+          </div>
+          <div class="archives-grid" id="archives-grid"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Detail modal -->
+  <div id="detail-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Archive Details</h2>
+        <button class="modal-close" id="modal-close">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body">
+        <div class="modal-section">
+          <h3>Stats</h3>
+          <div id="modal-stats" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.85rem;"></div>
+        </div>
+        <div class="modal-section">
+          <h3>Pages</h3>
+          <div id="modal-pages" style="font-size: 0.85rem; max-height: 200px; overflow-y: auto;"></div>
+        </div>
+        <div class="modal-section">
+          <h3>Assets by Type</h3>
+          <div id="modal-assets" style="font-size: 0.85rem;"></div>
+        </div>
+        <div class="modal-section">
+          <h3>Errors</h3>
+          <div id="modal-errors" style="font-size: 0.85rem; max-height: 150px; overflow-y: auto;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings modal -->
+  <div id="settings-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button class="modal-close" id="settings-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="advanced-grid">
+          <div class="advanced-field">
+            <label>Default Depth</label>
+            <input type="number" id="set-depth" value="2">
+          </div>
+          <div class="advanced-field">
+            <label>Default Pages</label>
+            <input type="number" id="set-pages" value="50">
+          </div>
+          <div class="advanced-field">
+            <label>Default Assets</label>
+            <input type="number" id="set-assets" value="200">
+          </div>
+          <div class="advanced-field">
+            <label>Workers (concurrency)</label>
+            <input type="number" id="set-concurrency" value="4" min="1" max="16">
+          </div>
+          <div class="advanced-field" style="grid-column: 1 / -1;">
+            <label>Default Exclude Patterns</label>
+            <input type="text" id="set-exclude" placeholder="/logout, /cart">
+          </div>
+        </div>
+        <div class="mt-2" style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+          <button class="btn btn-outline" id="settings-cancel">Cancel</button>
+          <button class="btn btn-primary" id="settings-save">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
