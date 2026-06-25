@@ -50,7 +50,11 @@ Paste a URL and click **Archive**.
 
 ## Screenshots
 
-*(Add screenshots here)*
+![Dashboard](screenshots/Screenshot%202026-06-25%20164320.png)
+*Dashboard — create a new archive with custom options*
+
+![Archives & Progress](screenshots/Screenshot%202026-06-25%20164539.png)
+*Active crawl progress and archive list with details*
 
 ---
 
