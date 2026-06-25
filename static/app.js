@@ -133,7 +133,10 @@
 
     let html = "";
     for (const item of items) {
-      const domain = item.domain || new URL(item.url).hostname;
+      let domain = item.domain;
+      if (!domain) {
+        try { domain = new URL(item.url).hostname; } catch { domain = item.id || "Unknown"; }
+      }
       const stats = item.stats || {};
       const pages = stats.pages_downloaded || 0;
       const assets = stats.assets_downloaded || 0;

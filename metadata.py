@@ -78,8 +78,34 @@ def remove_from_index(archive_id):
 
 
 def list_archives():
-    """Return all index entries with size computed on the fly."""
+    """Return all index entries with size computed on the fly.
+    Falls back to scanning disk for any archives not in the index."""
     idx = load_index()
+    indexed_ids = {e["id"] for e in idx["archives"]}
+
+    # Scan disk for archives not in the index
+    if os.path.isdir(ARCHIVE_DIR):
+        for name in os.listdir(ARCHIVE_DIR):
+            archive_path = os.path.join(ARCHIVE_DIR, name)
+            if os.path.isdir(archive_path) and name not in indexed_ids:
+                # Attempt to load archive.json for metadata
+                meta = load_archive_meta(name)
+                if meta:
+                    url = meta.get("url", "unknown")
+                    domain = meta.get("domain", name)
+                    status = meta.get("status", "complete")
+                else:
+                    url = "unknown"
+                    domain = name
+                    status = "complete"
+                idx["archives"].append({
+                    "id": name,
+                    "url": url,
+                    "domain": domain,
+                    "created_at": os.path.getmtime(archive_path),
+                    "status": status,
+                })
+
     for entry in idx["archives"]:
         path = os.path.join(ARCHIVE_DIR, entry["id"])
         entry["size"] = _dir_size(path)
